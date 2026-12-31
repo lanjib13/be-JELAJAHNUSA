@@ -1,0 +1,281 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum PeranPengguna {
+  GURU
+  ADMIN
+}
+
+enum JenisPermainan {
+  TEBAK_RUMAH_ADAT
+  COCOKKAN_MAKANAN
+  TEMUKAN_PULAU
+  TEBAK_PAKAIAN_ADAT
+  KUIS_NUSANTARA
+}
+
+enum JenisPoin {
+  JAWABAN_BENAR
+  SELESAI_PERMAINAN
+  KUNJUNGAN_KAWASAN
+}
+
+model Pengguna {
+  id             Int           @id @default(autoincrement())
+  nama           String
+  username       String        @unique
+  passwordHash   String        @map("password_hash")
+  peran          PeranPengguna
+  gagalLogin     Int           @default(0) @map("gagal_login")
+  terkunciSampai DateTime?     @map("terkunci_sampai")
+  aktif          Boolean       @default(true)
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  kelas Kelas[]
+
+  @@map("pengguna")
+}
+
+model Kelas {
+  id        Int      @id @default(autoincrement())
+  guruId    Int      @map("guru_id")
+  nama      String
+  tingkat   Int
+  kodeKelas String   @unique @map("kode_kelas")
+  aktif     Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  guru  Pengguna @relation(fields: [guruId], references: [id])
+  siswa Siswa[]
+
+  @@map("kelas")
+}
+
+model Siswa {
+  id             Int       @id @default(autoincrement())
+  kelasId        Int       @map("kelas_id")
+  namaPanggilan  String    @map("nama_panggilan")
+  pinHash        String    @map("pin_hash")
+  izinOrtuPada   DateTime? @map("izin_ortu_pada")
+  gagalLogin     Int       @default(0) @map("gagal_login")
+  terkunciSampai DateTime? @map("terkunci_sampai")
+  aktif          Boolean   @default(true)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  kelas            Kelas              @relation(fields: [kelasId], references: [id])
+  percobaan        Percobaan[]
+  progresMateri    ProgresMateri[]
+  kunjunganKawasan KunjunganKawasan[]
+  riwayatPoin      RiwayatPoin[]
+  badge            SiswaBadge[]
+
+  @@unique([kelasId, namaPanggilan])
+  @@map("siswa")
+}
+
+model Kawasan {
+  id             Int      @id @default(autoincrement())
+  nama           String
+  slug           String   @unique
+  deskripsi      String
+  jumlahProvinsi Int      @map("jumlah_provinsi")
+  urutan         Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  materi           Materi[]
+  permainan        Permainan[]
+  opsiJawaban      OpsiJawaban[]
+  kunjunganKawasan KunjunganKawasan[]
+
+  @@map("kawasan")
+}
+
+model Kategori {
+  id        Int      @id @default(autoincrement())
+  nama      String   @unique
+  slug      String   @unique
+  urutan    Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  materi Materi[]
+
+  @@map("kategori")
+}
+
+model Materi {
+  id            Int      @id @default(autoincrement())
+  kawasanId     Int      @map("kawasan_id")
+  kategoriId    Int      @map("kategori_id")
+  judul         String
+  isi           String
+  gambarUrl     String?  @map("gambar_url")
+  sumber        String
+  terverifikasi Boolean  @default(false)
+  aktif         Boolean  @default(true)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  kawasan       Kawasan         @relation(fields: [kawasanId], references: [id])
+  kategori      Kategori        @relation(fields: [kategoriId], references: [id])
+  progresMateri ProgresMateri[]
+
+  @@index([kawasanId, kategoriId])
+  @@map("materi")
+}
+
+model Permainan {
+  id        Int            @id @default(autoincrement())
+  judul     String
+  jenis     JenisPermainan
+  kawasanId Int?           @map("kawasan_id")
+  aktif     Boolean        @default(true)
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+
+  kawasan   Kawasan?    @relation(fields: [kawasanId], references: [id])
+  soal      Soal[]
+  percobaan Percobaan[]
+
+  @@map("permainan")
+}
+
+model Soal {
+  id          Int      @id @default(autoincrement())
+  permainanId Int      @map("permainan_id")
+  pertanyaan  String
+  gambarUrl   String?  @map("gambar_url")
+  penjelasan  String
+  urutan      Int      @default(0)
+  aktif       Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  permainan    Permainan      @relation(fields: [permainanId], references: [id])
+  opsiJawaban  OpsiJawaban[]
+  jawabanSiswa JawabanSiswa[]
+
+  @@index([permainanId])
+  @@map("soal")
+}
+
+model OpsiJawaban {
+  id        Int     @id @default(autoincrement())
+  soalId    Int     @map("soal_id")
+  teks      String
+  kawasanId Int?    @map("kawasan_id")
+  benar     Boolean @default(false)
+
+  soal         Soal           @relation(fields: [soalId], references: [id], onDelete: Cascade)
+  kawasan      Kawasan?       @relation(fields: [kawasanId], references: [id])
+  jawabanSiswa JawabanSiswa[]
+
+  @@index([soalId])
+  @@map("opsi_jawaban")
+}
+
+model Percobaan {
+  id          Int       @id @default(autoincrement())
+  siswaId     Int       @map("siswa_id")
+  permainanId Int       @map("permainan_id")
+  skor        Int       @default(0)
+  mulaiPada   DateTime  @default(now()) @map("mulai_pada")
+  selesaiPada DateTime? @map("selesai_pada")
+
+  siswa        Siswa          @relation(fields: [siswaId], references: [id])
+  permainan    Permainan      @relation(fields: [permainanId], references: [id])
+  jawabanSiswa JawabanSiswa[]
+
+  @@index([siswaId, permainanId])
+  @@map("percobaan")
+}
+
+model JawabanSiswa {
+  id          Int      @id @default(autoincrement())
+  percobaanId Int      @map("percobaan_id")
+  soalId      Int      @map("soal_id")
+  opsiId      Int      @map("opsi_id")
+  dijawabPada DateTime @default(now()) @map("dijawab_pada")
+
+  percobaan Percobaan   @relation(fields: [percobaanId], references: [id], onDelete: Cascade)
+  soal      Soal        @relation(fields: [soalId], references: [id])
+  opsi      OpsiJawaban @relation(fields: [opsiId], references: [id])
+
+  @@unique([percobaanId, soalId])
+  @@map("jawaban_siswa")
+}
+
+model ProgresMateri {
+  siswaId    Int      @map("siswa_id")
+  materiId   Int      @map("materi_id")
+  dibacaPada DateTime @default(now()) @map("dibaca_pada")
+
+  siswa  Siswa  @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+  materi Materi @relation(fields: [materiId], references: [id])
+
+  @@id([siswaId, materiId])
+  @@map("progres_materi")
+}
+
+model KunjunganKawasan {
+  siswaId           Int      @map("siswa_id")
+  kawasanId         Int      @map("kawasan_id")
+  pertamaDikunjungi DateTime @default(now()) @map("pertama_dikunjungi")
+
+  siswa   Siswa   @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+  kawasan Kawasan @relation(fields: [kawasanId], references: [id])
+
+  @@id([siswaId, kawasanId])
+  @@map("kunjungan_kawasan")
+}
+
+model RiwayatPoin {
+  id          Int       @id @default(autoincrement())
+  siswaId     Int       @map("siswa_id")
+  jenis       JenisPoin
+  referensiId Int       @map("referensi_id")
+  poin        Int
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  siswa Siswa @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+
+  @@unique([siswaId, jenis, referensiId])
+  @@index([siswaId])
+  @@map("riwayat_poin")
+}
+
+model Badge {
+  id        Int     @id @default(autoincrement())
+  kode      String  @unique
+  nama      String
+  deskripsi String
+  syarat    String
+  ikonUrl   String? @map("ikon_url")
+
+  siswaBadge SiswaBadge[]
+
+  @@map("badge")
+}
+
+model SiswaBadge {
+  siswaId       Int      @map("siswa_id")
+  badgeId       Int      @map("badge_id")
+  diperolehPada DateTime @default(now()) @map("diperoleh_pada")
+
+  siswa Siswa @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id])
+
+  @@id([siswaId, badgeId])
+  @@map("siswa_badge")
+}

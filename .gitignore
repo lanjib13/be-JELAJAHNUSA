@@ -40,3 +40,4 @@ tmp/
 # Local DB artifacts
 prisma/*.db
 prisma/*.db-journal
+tests/qa-suite.test.js

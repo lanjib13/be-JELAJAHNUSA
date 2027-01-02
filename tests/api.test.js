@@ -33,12 +33,39 @@ describe("JELAJAHNUSA Backend API", () => {
     expect(typeof res.body.timestamp).toBe("string");
   });
 
-  it("GET /api/kawasan mengembalikan 7 kawasan dengan total 38 provinsi", async () => {
+  it("GET /api/kawasan mengembalikan 7 kawasan dengan total 38 provinsi, kategori & badge", async () => {
     const res = await request(app).get("/api/kawasan");
     expect(res.status).toBe(200);
     expect(res.body.kawasan).toHaveLength(7);
     expect(res.body.totalProvinsi).toBe(38);
-    expect(res.body.kategori).toHaveLength(5);
+    expect(res.body.kategori).toHaveLength(6);
+    expect(res.body.badge.length).toBeGreaterThanOrEqual(4);
+    expect(res.body.kawasan[0].gambarTab.budaya).toContain("supabase.co/storage");
+    expect(res.body.kawasan[0].provinsi.length).toBe(10);
+  });
+
+  it("GET /api/belajar mengembalikan simbolPeta, arahKompas, keberagaman & kuis latihan", async () => {
+    const res = await request(app).get("/api/belajar");
+    expect(res.status).toBe(200);
+    expect(res.body.simbolPeta).toHaveLength(4);
+    expect(res.body.arahKompas).toHaveLength(8);
+    expect(res.body.keberagaman).toHaveLength(3);
+    expect(res.body.keberagaman[0].image).toContain("supabase.co/storage");
+    expect(res.body.kuis?.permainanId).toBeGreaterThan(0);
+  });
+
+  it("GET /api/permainan mendukung filter jenis baru (TANTANGAN_KAWASAN, LATIHAN_BELAJAR, KUIS_PANDO)", async () => {
+    const [tRes, lRes, pRes] = await Promise.all([
+      request(app).get("/api/permainan?jenis=TANTANGAN_KAWASAN"),
+      request(app).get("/api/permainan?jenis=LATIHAN_BELAJAR"),
+      request(app).get("/api/permainan?jenis=KUIS_PANDO"),
+    ]);
+    expect(tRes.status).toBe(200);
+    expect(tRes.body.permainan).toHaveLength(7);
+    expect(lRes.status).toBe(200);
+    expect(lRes.body.permainan).toHaveLength(1);
+    expect(pRes.status).toBe(200);
+    expect(pRes.body.permainan).toHaveLength(1);
   });
 
   it("GET /api/kawasan/sumatra/materi hanya mengembalikan materi terverifikasi", async () => {

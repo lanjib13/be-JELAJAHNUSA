@@ -28,8 +28,16 @@ export const permainanService = {
         id: s.id,
         pertanyaan: s.pertanyaan,
         gambarUrl: s.gambarUrl,
+        petunjuk: s.petunjuk,
+        tipeSoal: s.tipeSoal,
         urutan: s.urutan,
-        opsi: s.opsiJawaban,
+        opsi: s.opsiJawaban.map((o) => ({
+          id: o.id,
+          teks: o.teks,
+          petunjuk: o.petunjuk,
+          kawasanId: o.kawasanId,
+          kawasanSlug: o.kawasan?.slug ?? null,
+        })),
       })),
     };
   },

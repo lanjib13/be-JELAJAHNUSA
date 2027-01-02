@@ -269,6 +269,29 @@ export const progresRepository = {
               id: true,
               judul: true,
               jenis: true,
+              kawasan: {
+                select: {
+                  id: true,
+                  slug: true,
+                },
+              },
+            },
+          },
+        },
+      }),
+      prisma.percobaan.findMany({
+        where: {
+          siswaId,
+          selesaiPada: { not: null },
+          permainan: {
+            jenis: "TANTANGAN_KAWASAN",
+            kawasanId: { not: null },
+          },
+        },
+        select: {
+          permainan: {
+            select: {
+              kawasan: { select: { slug: true } },
             },
           },
         },

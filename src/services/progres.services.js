@@ -134,6 +134,15 @@ export const progresService = {
         };
       }
 
+      if (totalSoal > 0 && jumlahDijawab < totalSoal) {
+        const sisa = totalSoal - jumlahDijawab;
+        throw new AppError(
+          400,
+          "SOAL_BELUM_LENGKAP",
+          `Masih ada ${sisa} soal yang belum dijawab. Jawab semua soal dulu ya!`
+        );
+      }
+
       const updated = await progresRepository.updatePercobaanSelesai(
         percobaanId,
         skor,
@@ -260,8 +269,19 @@ export const progresService = {
   },
 
   async getProgresSiswa(siswaId) {
-    const [poinAgg, badgeRows, kunjunganRows, totalKawasan, materiRows, riwayatPercobaan] =
-      await progresRepository.findProgresSummary(siswaId);
+    const [
+      poinAgg,
+      badgeRows,
+      kunjunganRows,
+      totalKawasan,
+      materiRows,
+      riwayatPercobaan,
+      tantanganRows,
+    ] = await progresRepository.findProgresSummary(siswaId);
+
+    const tantanganKawasanSelesai = Array.from(
+      new Set(tantanganRows.map((row) => row.permainan?.kawasan?.slug).filter(Boolean))
+    );
 
     return {
       totalPoin: poinAgg._sum.poin ?? 0,
@@ -281,6 +301,7 @@ export const progresService = {
       })),
       jumlahMateriDibaca: materiRows.length,
       riwayatPercobaan,
+      tantanganKawasanSelesai,
     };
   },
 };

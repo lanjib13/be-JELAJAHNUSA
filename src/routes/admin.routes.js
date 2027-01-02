@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { adminController } from "../controllers/admin.controllers.js";
+import { storageController, uploadSingleMiddleware } from "../controllers/storage.controllers.js";
 import { requireAuth } from "../middlewares/auth.middleware.js";
 import { requireRole } from "../middlewares/role.middleware.js";
 import { validate } from "../middlewares/validate.middleware.js";
@@ -73,3 +74,7 @@ adminRouter.patch(
   adminController.updateSoal
 );
 adminRouter.delete("/soal/:id", validate({ params: idParamSchema }), adminController.deleteSoal);
+
+// Upload media ke Supabase Storage
+adminRouter.post("/upload", uploadSingleMiddleware, storageController.upload);
+adminRouter.delete("/upload", storageController.remove);

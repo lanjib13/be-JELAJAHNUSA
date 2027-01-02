@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import multer from "multer";
 import { ZodError } from "zod";
 import { env } from "../config/env.js";
 import { AppError } from "../utils/errors.js";
@@ -57,6 +58,20 @@ export function errorHandler(err, _req, res, _next) {
       });
       return;
     }
+  }
+
+  if (err instanceof multer.MulterError) {
+    const message =
+      err.code === "LIMIT_FILE_SIZE"
+        ? "Ukuran file maksimal 5 MB."
+        : `Gagal memproses unggahan file: ${err.message}`;
+    res.status(400).json({
+      error: {
+        code: "UPLOAD_ERROR",
+        message,
+      },
+    });
+    return;
   }
 
   if (err instanceof SyntaxError && "body" in err) {

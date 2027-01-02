@@ -19,6 +19,15 @@ enum JenisPermainan {
   TEMUKAN_PULAU
   TEBAK_PAKAIAN_ADAT
   KUIS_NUSANTARA
+  TANTANGAN_KAWASAN
+  LATIHAN_BELAJAR
+  KUIS_PANDO
+}
+
+enum TipeKontenBelajar {
+  SIMBOL_PETA
+  ARAH_KOMPAS
+  KEBERAGAMAN
 }
 
 enum JenisPoin {
@@ -84,14 +93,27 @@ model Siswa {
 }
 
 model Kawasan {
-  id             Int      @id @default(autoincrement())
-  nama           String
-  slug           String   @unique
-  deskripsi      String
-  jumlahProvinsi Int      @map("jumlah_provinsi")
-  urutan         Int      @default(0)
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  id               Int      @id @default(autoincrement())
+  nama             String
+  namaPendek       String?  @map("nama_pendek")
+  slug             String   @unique
+  deskripsi        String
+  jumlahProvinsi   Int      @map("jumlah_provinsi")
+  warna            String?
+  warnaHover       String?  @map("warna_hover")
+  warnaSisi        String?  @map("warna_sisi")
+  badgeBg          String?  @map("badge_bg")
+  lokasiPeta       String?  @map("lokasi_peta")
+  keunikan         String?
+  provinsi         Json?
+  budayaDetail     Json?    @map("budaya_detail")
+  kulinerDetail    Json?    @map("kuliner_detail")
+  alamDetail       Json?    @map("alam_detail")
+  masyarakatDetail Json?    @map("masyarakat_detail")
+  gambarTab        Json?    @map("gambar_tab")
+  urutan           Int      @default(0)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
 
   materi           Materi[]
   permainan        Permainan[]
@@ -105,6 +127,8 @@ model Kategori {
   id        Int      @id @default(autoincrement())
   nama      String   @unique
   slug      String   @unique
+  deskripsi String?
+  tabKey    String?  @map("tab_key")
   urutan    Int      @default(0)
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -156,6 +180,8 @@ model Soal {
   permainanId Int      @map("permainan_id")
   pertanyaan  String
   gambarUrl   String?  @map("gambar_url")
+  petunjuk    String?
+  tipeSoal    String?  @map("tipe_soal")
   penjelasan  String
   urutan      Int      @default(0)
   aktif       Boolean  @default(true)
@@ -174,6 +200,7 @@ model OpsiJawaban {
   id        Int     @id @default(autoincrement())
   soalId    Int     @map("soal_id")
   teks      String
+  petunjuk  String?
   kawasanId Int?    @map("kawasan_id")
   benar     Boolean @default(false)
 
@@ -256,16 +283,38 @@ model RiwayatPoin {
 }
 
 model Badge {
-  id        Int     @id @default(autoincrement())
-  kode      String  @unique
-  nama      String
-  deskripsi String
-  syarat    String
-  ikonUrl   String? @map("ikon_url")
+  id              Int     @id @default(autoincrement())
+  kode            String  @unique
+  nama            String
+  deskripsi       String
+  syarat          String
+  syaratKawasan   Int     @default(0) @map("syarat_kawasan")
+  syaratTantangan Int     @default(0) @map("syarat_tantangan")
+  warna           String?
+  ikonUrl         String? @map("ikon_url")
+  urutan          Int     @default(0)
 
   siswaBadge SiswaBadge[]
 
   @@map("badge")
+}
+
+model KontenBelajar {
+  id        Int               @id @default(autoincrement())
+  kode      String            @unique
+  tipe      TipeKontenBelajar
+  judul     String
+  subjudul  String?
+  deskripsi String
+  gambarUrl String?           @map("gambar_url")
+  metadata  Json?
+  urutan    Int               @default(0)
+  aktif     Boolean           @default(true)
+  createdAt DateTime          @default(now()) @map("created_at")
+  updatedAt DateTime          @updatedAt @map("updated_at")
+
+  @@index([tipe, urutan])
+  @@map("konten_belajar")
 }
 
 model SiswaBadge {

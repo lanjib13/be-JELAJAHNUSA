@@ -11,6 +11,7 @@ const envSchema = z.object({
   SUPABASE_URL: z.string().trim().optional(),
   SUPABASE_ANON_KEY: z.string().trim().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().trim().optional(),
+  SUPABASE_STORAGE_BUCKET: z.string().trim().min(1).default("jelajahnusa-media"),
   JWT_SECRET: z.string().min(16, "JWT_SECRET minimal 16 karakter"),
   JWT_EXPIRES_IN: z.string().default("12h"),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
